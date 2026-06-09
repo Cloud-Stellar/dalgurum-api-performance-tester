@@ -1,0 +1,98 @@
+<div class="page-header">
+  <a href="/" class="back-link">← 새 테스트</a>
+  <h1 class="page-title">테스트 결과</h1>
+</div>
+
+<% if (job.status === 'error') { %>
+<!-- ERROR STATE -->
+<div class="alert alert-error">
+  <span class="alert-icon">✕</span>
+  <div>
+    <strong>테스트 실패</strong>
+    <p><%= job.error.message || 'k6 실행 중 오류가 발생했습니다.' %></p>
+    <% if (job.error.stderr) { %>
+    <details class="error-details">
+      <summary>오류 상세 보기</summary>
+      <pre class="error-pre"><%= job.error.stderr.slice(0, 3000) %></pre>
+    </details>
+    <% } %>
+  </div>
+</div>
+
+<% if (job.aiAnalysis) { %>
+<div class="card ai-card">
+  <div class="ai-header">
+    <span class="ai-icon">✦</span>
+    <h2 class="ai-title">Claude AI 분석</h2>
+  </div>
+  <div class="ai-content"><%- job.aiAnalysis.replace(/\n/g, '<br/>') %></div>
+</div>
+<% } %>
+
+<% } else { %>
+<!-- SUCCESS STATE -->
+<% const r = job.results; %>
+<div class="result-meta">
+  <span class="method-tag method-<%= r.method.toLowerCase() %>"><%= r.method %></span>
+  <code class="result-url"><%= r.url %></code>
+  <span class="result-count"><%= r.totalRequests.toLocaleString() %>건 요청</span>
+</div>
+
+<div class="metrics-grid">
+  <div class="metric-card <%= r.successRate >= 95 ? 'metric-success' : r.successRate >= 70 ? 'metric-warn' : 'metric-error' %>">
+    <div class="metric-label">성공률 (정확성)</div>
+    <div class="metric-value"><%= r.successRate %><span class="metric-unit">%</span></div>
+    <div class="metric-sub"><%= r.errorRate %>% 실패</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-label">평균 응답 시간</div>
+    <div class="metric-value"><%= r.avgDuration %><span class="metric-unit">ms</span></div>
+    <div class="metric-sub">평균 (Avg)</div>
+  </div>
+
+  <div class="metric-card <%= r.p95Duration > 2000 ? 'metric-warn' : '' %>">
+    <div class="metric-label">P95 응답 시간</div>
+    <div class="metric-value"><%= r.p95Duration %><span class="metric-unit">ms</span></div>
+    <div class="metric-sub">95번째 백분위수</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-label">중간값 (Median)</div>
+    <div class="metric-value"><%= r.medDuration %><span class="metric-unit">ms</span></div>
+    <div class="metric-sub">P50</div>
+  </div>
+</div>
+
+<div class="card detail-card">
+  <h3 class="detail-title">상세 결과</h3>
+  <table class="detail-table">
+    <tbody>
+      <tr><td>총 요청 수</td><td><strong><%= r.totalRequests.toLocaleString() %>건</strong></td></tr>
+      <tr><td>성공률</td><td><strong><%= r.successRate %>%</strong></td></tr>
+      <tr><td>에러율</td><td><strong class="<%= r.errorRate > 10 ? 'text-error' : '' %>"><%= r.errorRate %>%</strong></td></tr>
+      <tr><td>최소 응답 시간</td><td><strong><%= r.minDuration %>ms</strong></td></tr>
+      <tr><td>평균 응답 시간</td><td><strong><%= r.avgDuration %>ms</strong></td></tr>
+      <tr><td>중간값 (P50)</td><td><strong><%= r.medDuration %>ms</strong></td></tr>
+      <tr><td>P95 응답 시간</td><td><strong><%= r.p95Duration %>ms</strong></td></tr>
+      <tr><td>최대 응답 시간</td><td><strong><%= r.maxDuration %>ms</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<% if (job.aiAnalysis) { %>
+<div class="card ai-card">
+  <div class="ai-header">
+    <span class="ai-icon">✦</span>
+    <h2 class="ai-title">Claude AI 성능 분석</h2>
+    <span class="ai-badge">에러율 <%= r.errorRate %>% 감지</span>
+  </div>
+  <div class="ai-content"><%- job.aiAnalysis.replace(/\n/g, '<br/>') %></div>
+</div>
+<% } %>
+
+<% } %>
+
+<div class="actions">
+  <a href="/" class="btn btn-primary">새 테스트 시작</a>
+</div>

@@ -1,0 +1,20 @@
+{
+  "name": "dalgurum-api-tester",
+  "version": "1.0.0",
+  "description": "API load testing service with k6 and Claude AI error analysis",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.36.3",
+    "axios": "^1.7.7",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.0",
+    "express-ejs-layouts": "^2.5.1",
+    "js-yaml": "^4.2.0",
+    "uuid": "^10.0.0"
+  }
+}

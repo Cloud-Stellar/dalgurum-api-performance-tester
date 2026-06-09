@@ -1,0 +1,18 @@
+# 환경 변수 (절대 업로드 금지)
+.env
+
+# 의존성
+node_modules/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 로그
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
