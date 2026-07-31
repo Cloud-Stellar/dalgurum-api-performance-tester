@@ -41,25 +41,69 @@
 
   <div class="card config-card">
     <div class="form-group">
-      <label class="form-label" for="requestCountEp">
-        동시 요청 수
-        <span class="count-display" id="countDisplayEp">1,000</span>
+      <label class="form-label" for="accessTokenEp">Bearer 토큰 (선택)</label>
+      <input
+        type="text"
+        id="accessTokenEp"
+        name="accessToken"
+        class="form-input"
+        placeholder="eyJhbGciOi..."
+      />
+      <span class="form-hint">입력하면 Authorization: Bearer &lt;토큰&gt; 헤더로 전송됩니다.</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">추가 헤더 (선택, 최대 2개)</label>
+      <div class="method-url-row">
+        <input type="text" name="extraHeaderName1" class="form-input" placeholder="헤더 이름 (예: X-API-Key)" />
+        <input type="text" name="extraHeaderValue1" class="form-input" placeholder="헤더 값" />
+      </div>
+      <div class="method-url-row">
+        <input type="text" name="extraHeaderName2" class="form-input" placeholder="헤더 이름" />
+        <input type="text" name="extraHeaderValue2" class="form-input" placeholder="헤더 값" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="concurrentRequestsEp">
+        동시에 보낼 요청 수
+        <span class="count-display" id="concurrentDisplayEp">100</span>
       </label>
       <input
         type="range"
-        id="requestCountEp"
-        name="requestCount"
+        id="concurrentRequestsEp"
+        name="concurrentRequests"
         class="form-range"
-        min="1000"
-        max="10000"
-        step="500"
-        value="1000"
-        oninput="document.getElementById('countDisplayEp').textContent = Number(this.value).toLocaleString()"
+        min="1"
+        max="1000"
+        step="1"
+        value="100"
+        oninput="document.getElementById('concurrentDisplayEp').textContent = Number(this.value).toLocaleString(); updateTotalDisplayEp();"
       />
       <div class="range-labels">
+        <span>1</span>
         <span>1,000</span>
-        <span>10,000</span>
       </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="repeatCountEp">
+        해당 요청을 반복해서 보낼 횟수
+        <span class="count-display" id="repeatDisplayEp">10</span>
+      </label>
+      <input
+        type="range"
+        id="repeatCountEp"
+        name="repeatCount"
+        class="form-range"
+        min="1"
+        max="50"
+        step="1"
+        value="10"
+        oninput="document.getElementById('repeatDisplayEp').textContent = Number(this.value).toLocaleString(); updateTotalDisplayEp();"
+      />
+      <div class="range-labels">
+        <span>1</span>
+        <span>50</span>
+      </div>
+      <span class="form-hint">총 <strong id="totalDisplayEp">1,000</strong>건의 요청이 전송됩니다.</span>
     </div>
     <button type="submit" class="btn btn-primary btn-full" id="runBtn">
       <span>선택한 엔드포인트 테스트 시작</span>
@@ -75,4 +119,10 @@
       document.getElementById('selectedMethod').value = e.target.dataset.method;
     }
   });
+
+  function updateTotalDisplayEp() {
+    const concurrent = Number(document.getElementById('concurrentRequestsEp').value);
+    const repeat = Number(document.getElementById('repeatCountEp').value);
+    document.getElementById('totalDisplayEp').textContent = (concurrent * repeat).toLocaleString();
+  }
 </script>

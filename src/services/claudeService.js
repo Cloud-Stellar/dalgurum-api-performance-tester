@@ -12,14 +12,14 @@ function getClient() {
   return client;
 }
 
-async function analyzeTestError({ error, method, url, requestCount }) {
+async function analyzeTestError({ error, method, url, concurrentRequests, repeatCount }) {
   const anthropic = getClient();
 
   const prompt = `당신은 k6 부하 테스트 전문가입니다. 아래 테스트 실패 상황을 분석해주세요.
 
 ## 테스트 설정
 - 엔드포인트: ${method} ${url}
-- 요청 수: ${requestCount.toLocaleString()}건
+- 동시 접속자 수: ${concurrentRequests}명 / 반복 횟수: ${repeatCount}회 (총 ${(concurrentRequests * repeatCount).toLocaleString()}건)
 
 ## 오류 정보
 - 오류 유형: ${error.type || 'unknown'}

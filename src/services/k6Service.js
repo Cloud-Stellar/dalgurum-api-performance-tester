@@ -34,8 +34,13 @@ function buildK6Command(scriptPath) {
   return `k6 run "${scriptPath}"`;
 }
 
-function generateScript(method, url, requestCount, summaryPath) {
-  const vus = Math.min(requestCount, 500);
+// Escapes a value so it can be safely embedded inside a single-quoted
+// string literal in the generated k6 script.
+function escapeForScript(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function generateScript(method, url, concurrentRequests, repeatCount, summaryPath, accessToken, extraHeaders = []) {
   const normalizedSummary = summaryPath.replace(/\\/g, '/');
 
   // k6 uses http.del for DELETE
@@ -48,6 +53,15 @@ function generateScript(method, url, requestCount, summaryPath) {
     requestCode = `const res = http.${k6Method}(TARGET_URL, null, params);`;
   }
 
+  const headerEntries = [`'Content-Type': 'application/json'`];
+  if (accessToken) {
+    const normalizedToken = accessToken.replace(/^bearer\s+/i, '');
+    headerEntries.push(`'Authorization': 'Bearer ${escapeForScript(normalizedToken)}'`);
+  }
+  for (const { name, value } of extraHeaders) {
+    headerEntries.push(`'${escapeForScript(name)}': '${escapeForScript(value)}'`);
+  }
+
   return `
 import http from 'k6/http';
 import { check } from 'k6';
@@ -55,14 +69,20 @@ import { check } from 'k6';
 const TARGET_URL = '${url}';
 
 export const options = {
-  vus: ${vus},
-  iterations: ${requestCount},
+  scenarios: {
+    load_test: {
+      executor: 'per-vu-iterations',
+      vus: ${concurrentRequests},
+      iterations: ${repeatCount},
+      maxDuration: '280s',
+    },
+  },
 };
 
 export default function () {
   const params = {
     timeout: '120s',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ${headerEntries.join(', ')} },
   };
 
   ${requestCode}
@@ -80,13 +100,13 @@ export function handleSummary(data) {
 `.trim();
 }
 
-function runTest(method, url, requestCount) {
+function runTest(method, url, concurrentRequests, repeatCount, accessToken, extraHeaders = []) {
   return new Promise((resolve, reject) => {
     const id = uuidv4();
     const scriptPath = path.join(os.tmpdir(), `dalgurum-script-${id}.js`);
     const summaryPath = path.join(os.tmpdir(), `dalgurum-summary-${id}.json`);
 
-    const script = generateScript(method, url, requestCount, summaryPath);
+    const script = generateScript(method, url, concurrentRequests, repeatCount, summaryPath, accessToken, extraHeaders);
     fs.writeFileSync(scriptPath, script, 'utf8');
 
     const cmd = buildK6Command(scriptPath);
@@ -131,8 +151,7 @@ function runTest(method, url, requestCount) {
       resolve({
         method,
         url,
-        requestCount,
-        totalRequests: reqs.count || requestCount,
+        totalRequests: reqs.count || concurrentRequests * repeatCount,
         successRate: Math.round((1 - (failed.rate || 0)) * 10000) / 100,
         avgDuration: Math.round((duration.avg || 0) * 100) / 100,
         p95Duration: Math.round((duration['p(95)'] || 0) * 100) / 100,

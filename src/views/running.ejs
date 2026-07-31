@@ -5,7 +5,10 @@
     <span class="method-tag method-<%= method.toLowerCase() %>"><%= method %></span>
     <code class="running-url"><%= url %></code>
   </p>
-  <p class="running-count"><strong><%= requestCount.toLocaleString() %>건</strong>의 동시 요청을 처리 중입니다.</p>
+  <p class="running-count">
+    동시 <strong><%= concurrentRequests.toLocaleString() %>명</strong> × 반복 <strong><%= repeatCount %>회</strong>
+    (총 <strong><%= (concurrentRequests * repeatCount).toLocaleString() %>건</strong>)의 요청을 처리 중입니다.
+  </p>
   <p class="running-hint">최대 대기 시간: 2분 / 페이지를 닫아도 테스트는 계속 진행됩니다.</p>
 
   <div class="elapsed-display">

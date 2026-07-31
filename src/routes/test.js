@@ -16,12 +16,23 @@ setInterval(() => {
   }
 }, 30 * 60 * 1000);
 
-function startJob(method, url, requestCount) {
+// Reads up to 2 optional custom header name/value pairs from the request body.
+function extractExtraHeaders(body) {
+  const pairs = [];
+  for (const i of [1, 2]) {
+    const name = body[`extraHeaderName${i}`]?.trim();
+    const value = body[`extraHeaderValue${i}`]?.trim();
+    if (name && value) pairs.push({ name, value });
+  }
+  return pairs;
+}
+
+function startJob(method, url, concurrentRequests, repeatCount, accessToken, extraHeaders) {
   const jobId = uuidv4();
   jobStore.set(jobId, { status: 'running', createdAt: Date.now() });
 
   k6Service
-    .runTest(method, url, requestCount)
+    .runTest(method, url, concurrentRequests, repeatCount, accessToken, extraHeaders)
     .then(async (results) => {
       let aiAnalysis = null;
       // Ask Claude to analyze if error rate exceeds 10%
@@ -39,7 +50,8 @@ function startJob(method, url, requestCount) {
           error: err,
           method,
           url,
-          requestCount,
+          concurrentRequests,
+          repeatCount,
         });
       } catch (_) {}
       jobStore.set(jobId, { status: 'error', error: err, aiAnalysis, createdAt: Date.now() });
@@ -50,7 +62,7 @@ function startJob(method, url, requestCount) {
 
 // POST from manual mode
 router.post('/run', (req, res) => {
-  const { method, url, requestCount } = req.body;
+  const { method, url, concurrentRequests, repeatCount, accessToken } = req.body;
 
   if (!method || !url || !url.trim()) {
     return res.render('index', {
@@ -59,38 +71,73 @@ router.post('/run', (req, res) => {
     });
   }
 
-  const count = parseInt(requestCount, 10);
-  if (isNaN(count) || count < 1000 || count > 10000) {
+  const vus = parseInt(concurrentRequests, 10);
+  if (isNaN(vus) || vus < 1 || vus > 1000) {
     return res.render('index', {
       title: 'Dalgurum API Tester',
-      error: '요청 수는 1,000 ~ 10,000 사이여야 합니다.',
+      error: '동시에 보낼 요청 수는 1 ~ 1,000 사이여야 합니다.',
     });
   }
 
-  const jobId = startJob(method.toUpperCase(), url.trim(), count);
-  res.render('running', { title: '테스트 실행 중', jobId, method, url: url.trim(), requestCount: count });
+  const repeat = parseInt(repeatCount, 10);
+  if (isNaN(repeat) || repeat < 1 || repeat > 50) {
+    return res.render('index', {
+      title: 'Dalgurum API Tester',
+      error: '반복 횟수는 1 ~ 50 사이여야 합니다.',
+    });
+  }
+
+  const jobId = startJob(
+    method.toUpperCase(),
+    url.trim(),
+    vus,
+    repeat,
+    accessToken?.trim() || undefined,
+    extractExtraHeaders(req.body)
+  );
+  res.render('running', {
+    title: '테스트 실행 중',
+    jobId,
+    method,
+    url: url.trim(),
+    concurrentRequests: vus,
+    repeatCount: repeat,
+  });
 });
 
 // POST from swagger endpoint selection
 router.post('/run-selected', (req, res) => {
-  let { selectedUrl, selectedMethod, requestCount } = req.body;
+  let { selectedUrl, selectedMethod, concurrentRequests, repeatCount, accessToken } = req.body;
 
   if (!selectedUrl || !selectedMethod) {
     return res.redirect('/');
   }
 
-  const count = parseInt(requestCount, 10);
-  if (isNaN(count) || count < 1000 || count > 10000) {
+  const vus = parseInt(concurrentRequests, 10);
+  if (isNaN(vus) || vus < 1 || vus > 1000) {
     return res.redirect('/');
   }
 
-  const jobId = startJob(selectedMethod.toUpperCase(), selectedUrl.trim(), count);
+  const repeat = parseInt(repeatCount, 10);
+  if (isNaN(repeat) || repeat < 1 || repeat > 50) {
+    return res.redirect('/');
+  }
+
+  const jobId = startJob(
+    selectedMethod.toUpperCase(),
+    selectedUrl.trim(),
+    vus,
+    repeat,
+    accessToken?.trim() || undefined,
+    extractExtraHeaders(req.body)
+  );
   res.render('running', {
     title: '테스트 실행 중',
     jobId,
     method: selectedMethod.toUpperCase(),
     url: selectedUrl.trim(),
-    requestCount: count,
+    concurrentRequests: vus,
+    repeatCount: repeat,
   });
 });
 
